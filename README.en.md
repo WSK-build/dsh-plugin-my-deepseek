@@ -81,14 +81,14 @@ Then install this directory as a bundle.
 
 ## 2. As an Android app
 
-By design the APK is produced by the `release` workflow on a version tag and attached to the Release.
-**That pipeline has not actually run on GitHub yet**; what is verified is the local build path below.
+The APK is produced by the `release` workflow on a version tag and attached to the Release; the
+`v0.1.3` release already ships one. The local build path is below.
 
 | | |
 | --- | --- |
 | System | Android 10 (API 29) or newer |
 | System WebView | major version **≥ 110** |
-| Size | 13.1 MB (debug build; pure WebView, no native libraries) |
+| Size | 10.0 MB release, 12.0 MB debug (pure WebView, no native libraries) |
 
 When the system WebView is too old the app shows an update prompt instead of a blank page — both the
 UI and the platform sign-in page need a modern engine. On ROMs without Google Play, update
@@ -97,9 +97,9 @@ UI and the platform sign-in page need a modern engine. On ROMs without Google Pl
 Local build:
 
 ```bash
-pnpm build:mobile            # repository root, writes build/mobile/www
-.\android\build-apk.cmd      # stage into webDir -> cap sync -> assembleDebug
-.\android\build-apk.cmd -Release   # unsigned release
+pnpm build:mobile                  # repository root, writes build/mobile/www
+.\android\build-apk.cmd            # debug APK
+.\android\build-apk.cmd -Release   # release APK: built, then signed and verified into build/apk/
 ```
 
 The default Windows execution policy blocks `.ps1`, so the entry point is a `.cmd` that runs the
@@ -144,8 +144,8 @@ A closable notice bar at the top of the page states this.
 keystore, and lets the native side attach the credential — the web layer never sees the token.
 Once signed in, no API key is needed.
 
-One known limitation: **uploading attachments requires an API key**, because the upload endpoint only
-accepts `x-api-key`. With account-only sign-in the attachment button is disabled and says why.
+Attachment uploads work in both modes: with an API key the page posts the file directly, and with an
+account the native shell attaches the token and sends the bytes it receives as base64.
 
 ## Features
 
@@ -198,8 +198,9 @@ half-written session behind.
 a different port starts without it. **The API key stays on your machine and is never written to disk
 by this project** — the UI calls `api.deepseek.com` directly.
 
-There is no telemetry and no analytics. The only network calls are the ones you configured: the
-DeepSeek API, plus `platform.deepseek.com` while signing in to an account.
+There is no telemetry and no analytics. Network calls happen only for: the DeepSeek API you
+configured, `platform.deepseek.com` while signing in, and the npm registry when you press
+"check for updates".
 
 ## Import and export
 
@@ -225,9 +226,11 @@ Settings → Data management:
 - **Attachment originals stay in the browser.** After clearing site data an old message still shows
   its text and file name, but opening the file fails. Deleting a conversation does not reclaim
   attachment originals that are no longer referenced.
-- **Attachment upload needs an API key**, so it is unavailable with account-only sign-in.
 - **Exporting a very large history** passes the archive through memory as base64; a multi-hundred-MB
   archive could strain a low-end device.
+- **Read-aloud needs an API key.** The speech request is sent as `Authorization: Bearer <API key>`;
+  an account token never reaches the web layer, so read-aloud is unavailable in account-only mode.
+  Voice input works in both modes.
 - **One copy per DSH profile.**
 
 ## Develop
@@ -238,7 +241,7 @@ pnpm install
 pnpm build        # transform tokens -> rspack bundle -> wrap into a DSH client module
 pnpm build:mobile # standalone page (shared by Android and HarmonyOS)
 pnpm build:web    # web demo (memory-only)
-pnpm test         # 66 unit tests (forking, request routing, compaction, circuit breaker)
+pnpm test         # 72 unit tests (forking, request routing, compaction, circuit breaker, multipart upload)
 
 pnpm run audit        # module id, externals, embedded CSS, privacy scan
 pnpm run audit:load   # bundles really load (all build-time constants replaced)

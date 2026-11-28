@@ -136,8 +136,15 @@ export class AccountService {
   }
 
   /** 账号模式下的 API 请求：携带 x-dsh-auth-token 原生发起，无 CORS。
-   * 返回 {status, contentType, body} JSON 信封（与 Android 版一致）。 */
-  async fetch(url: string, method: string, headersJson: string, body?: string): Promise<string> {
+   * 返回 {status, contentType, body} JSON 信封（与 Android 版一致）。
+   * bodyBase64 用于附件等二进制请求体，解码后按字节发出。 */
+  async fetch(
+    url: string,
+    method: string,
+    headersJson: string,
+    body?: string,
+    bodyBase64?: string
+  ): Promise<string> {
     if (!this.token) {
       throw new Error('not signed in')
     }
@@ -145,10 +152,16 @@ export class AccountService {
     try {
       const headers: Record<string, string> = JSON.parse(headersJson)
       headers['x-dsh-auth-token'] = this.token
+      let payload: string | ArrayBuffer | undefined = body
+      if (bodyBase64 !== undefined) {
+        const helper = new util.Base64Helper()
+        const bytes = helper.decodeSync(bodyBase64)
+        payload = bytes.buffer as ArrayBuffer
+      }
       const response = await client.request(url, {
         method: method.toUpperCase() as http.RequestMethod,
         header: headers,
-        extraData: body,
+        extraData: payload,
         expectDataType: http.HttpDataType.STRING,
         connectTimeout: 30000,
         readTimeout: 0,

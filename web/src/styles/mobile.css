@@ -6,3 +6,15 @@ body,
   height: 100%;
   margin: 0;
 }
+
+/* 原生壳里页面是全屏绘制的，内容会落到状态栏与导航栏下面。
+ * Capacitor 的 SystemBars 在页面声明 viewport-fit=cover 之后，把系统栏与
+ * 刘海的高度写成这四个变量；网页形态下取不到它们，回退 0 即可。
+ * 内边距留在根节点上，缩进的是内容区，页面自身的 flex 布局不受影响。 */
+#root {
+  box-sizing: border-box;
+  padding-top: var(--safe-area-inset-top, 0px);
+  padding-right: var(--safe-area-inset-right, 0px);
+  padding-bottom: var(--safe-area-inset-bottom, 0px);
+  padding-left: var(--safe-area-inset-left, 0px);
+}

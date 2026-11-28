@@ -223,8 +223,15 @@ const harmonyProxy = (): AccountBridge | undefined => {
         url: string,
         method: string,
         headers: string,
-        body?: string
-      ) => Promise<string>)(input.url, input.method, JSON.stringify(input.headers), input.body)
+        body?: string,
+        bodyBase64?: string
+      ) => Promise<string>)(
+        input.url,
+        input.method,
+        JSON.stringify(input.headers),
+        input.body,
+        input.bodyBase64
+      )
       const parsed = JSON.parse(result) as { status: number; contentType: string; body: string }
       return new Response(parsed.body, {
         status: parsed.status,

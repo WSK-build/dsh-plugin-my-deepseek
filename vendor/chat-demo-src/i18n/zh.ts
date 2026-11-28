@@ -182,7 +182,7 @@ export const zh = {
   accountSignInFailed: '账号登录失败：{message}',
   forkFromHere: '从此处分支对话',
   forkUnavailable: '当前无法分支：会话正在生成或正在导入历史',
-  uploadNeedsApiKey: '账号登录模式下暂不支持上传附件，请在设置中填写 API Key',
+  uploadNeedsApiKey: '上传附件需要登录账号或填写 API Key',
   settingsCompaction: '上下文压缩',
   settingsCompactionNone: '不压缩（原始行为）',
   settingsCompactionHarness: 'DeepSeek Harness（默认）',

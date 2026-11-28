@@ -130,7 +130,7 @@ export const en = {
   accountSignInFailed: 'Account sign-in failed: {message}',
   forkFromHere: 'Branch the conversation from here',
   forkUnavailable: 'Cannot branch while the conversation is generating or history is importing',
-  uploadNeedsApiKey: 'Attachments need an API Key; add one in Settings to upload',
+  uploadNeedsApiKey: 'Attachments need a signed-in account or an API Key',
   settingsCompaction: 'Context compaction',
   settingsCompactionNone: 'Off (original behaviour)',
   settingsCompactionHarness: 'DeepSeek Harness (default)',

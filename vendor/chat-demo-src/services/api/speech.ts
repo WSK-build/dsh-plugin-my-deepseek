@@ -1,4 +1,6 @@
 import { ApiError, API_ORIGIN, request } from './client.js'
+import { accountShouldHandle, dispatchAccountRequest } from '../../../../web/src/shared/api-auth.js'
+import { buildMultipart } from '../../../../web/src/shared/multipart.js'
 
 /**
  * 语音接口：
@@ -19,6 +21,31 @@ export const transcribe = async (
   audio: Blob,
   signal?: AbortSignal
 ): Promise<string> => {
+  // 账号模式：录音字节拼成 multipart 后交给原生壳带令牌发送，与附件上传同一条路径。
+  if (apiKey === '' && accountShouldHandle(undefined)) {
+    const body = buildMultipart({
+      name: 'recording.wav',
+      type: audio.type || 'audio/wav',
+      bytes: new Uint8Array(await audio.arrayBuffer()),
+    })
+    const response = await dispatchAccountRequest(
+      `${TOOLS_BASE_URL}/asr`,
+      {
+        method: 'POST',
+        headers: { 'content-type': body.contentType },
+        bodyBase64: body.base64,
+      },
+      signal
+    )
+    if (response === null) {
+      throw new ApiError('network', { key: 'accountExpired' })
+    }
+    if (!response.ok) {
+      throw new ApiError('http', response.statusText || 'asr failed', response.status)
+    }
+    return readTranscript(await response.text())
+  }
+
   const form = new FormData()
   form.append('file', audio, 'recording.wav')
   const response = await request(`${TOOLS_BASE_URL}/asr`, {
@@ -27,7 +54,11 @@ export const transcribe = async (
     body: form,
     signal,
   })
-  const raw = await response.text()
+  return readTranscript(await response.text())
+}
+
+/** ASR 的响应是 `{ "text": string }`，不符合该形状一律按协议错误处理。 */
+const readTranscript = (raw: string): string => {
   let body: unknown
   try {
     body = JSON.parse(raw)
@@ -38,11 +69,11 @@ export const transcribe = async (
     typeof body !== 'object' ||
     body === null ||
     !('text' in body) ||
-    typeof body.text !== 'string'
+    typeof (body as { text: unknown }).text !== 'string'
   ) {
     throw new ApiError('protocol', raw)
   }
-  return body.text
+  return (body as { text: string }).text
 }
 
 /** 语音合成：返回裸 PCM 字节流；服务端默认过滤代码块、表格、引用标记与长公式 */

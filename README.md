@@ -76,14 +76,14 @@ pnpm build
 
 ## 二、装成 Android 应用
 
-设计上，APK 由仓库的 `release` workflow 在打 tag 时产出并挂到 Release。
-**这条流水线还没有在 GitHub 上实际跑过**；已验证的是本地构建路径（见下）。
+APK 由仓库的 `release` workflow 在打 tag 时产出并挂到 Release，`v0.1.3` 的 Release
+里可以直接下载。本地构建路径见下。
 
 | 项 | 要求 |
 | --- | --- |
 | 系统 | Android 10（API 29）及以上 |
 | 系统 WebView | 主版本 **≥ 110** |
-| 体积 | 13.1 MB（debug 包；纯 WebView 实现，不含原生库） |
+| 体积 | release 10.0 MB、debug 12.0 MB（纯 WebView 实现，不含原生库） |
 
 系统 WebView 版本不足时，应用启动会给出更新提示，而不是白屏——界面与平台登录页都依赖
 较新的渲染引擎。国产 ROM 请在「设置 → 应用 → Android System WebView」中更新。
@@ -91,9 +91,9 @@ pnpm build
 本地构建：
 
 ```bash
-pnpm build:mobile            # 仓库根，产出 build/mobile/www
-.\android\build-apk.cmd      # 复制到 webDir → cap sync → assembleDebug
-.\android\build-apk.cmd -Release   # 未签名 release
+pnpm build:mobile                  # 仓库根，产出 build/mobile/www
+.\android\build-apk.cmd            # 产出 debug 包
+.\android\build-apk.cmd -Release   # 产出 release 包：构建后签名并校验，落到 build/apk/
 ```
 
 Windows 默认执行策略会拦 `.ps1`，所以入口是 `.cmd`（以当前进程的 Bypass 作用域代跑脚本，
@@ -134,9 +134,6 @@ GitHub Pages 上的「用完即走」版本：**不保存任何数据**。
 **两种方式二选一。** 账号登录在应用内的 WebView 里完成授权，令牌存进系统密钥库，
 请求由原生侧代发并附加鉴权头——网页层始终拿不到令牌明文。
 用账号登录后无需再填 API Key。
-
-账号模式有一个已知限制：**附件上传需要 API Key**。上传接口只接受 `x-api-key`，
-所以纯账号登录时附件入口是禁用的，鼠标悬停会说明原因。
 
 ## 功能
 
@@ -184,8 +181,8 @@ GitHub Pages 上的「用完即走」版本：**不保存任何数据**。
 `localStorage` 不是缓存：关浏览器、重启都还在；换浏览器、无痕窗口、换端口等于新源，需要重新填 Key。
 **API Key 只在本机，本项目不会把它写到磁盘**——插件面板直接调用 `api.deepseek.com`。
 
-没有遥测、没有统计。除你配置的 DeepSeek API（或登录时的 platform.deepseek.com）之外，
-本项目不发起任何网络请求。
+没有遥测、没有统计。除你配置的 DeepSeek API、登录时的 platform.deepseek.com，
+以及你主动点击「检查更新」时查询 npm registry 之外，本项目不发起任何网络请求。
 
 ## 导入与导出
 
@@ -203,8 +200,9 @@ GitHub Pages 上的「用完即走」版本：**不保存任何数据**。
 - **对话不是 DSH 会话**：它们只是本项目自己的文件，不会出现在 DSH 侧边栏、会话搜索或会话日志里。这是刻意的——保留官方前端的完整保真度（思考签名、行内引用锚点、服务端搜索块），也让插件不依赖 DSH 的数据模型。
 - **模型不写死**，未接入服务端模型列表时回退到 `deepseek-flash`。
 - **附件原件留在浏览器**：清站点数据后，旧消息的文字和文件名还在，但打开文件会失败。删除会话时不会回收不再被引用的附件原件。
-- **纯账号登录时不能上传附件**，需要填 API Key。
 - **超大会话导出**经 base64 过一次内存，几十 MB 的归档在低端设备上可能吃紧。
+- **账号模式下朗读不可用**：朗读请求以 `Authorization: Bearer <API Key>` 发送，账号令牌不进网页层，
+  需要填 API Key 才能朗读；语音输入两种模式都可用。
 - **一个 DSH profile 只能装一份。**
 
 ## 开发
@@ -215,7 +213,7 @@ pnpm install
 pnpm build        # 令牌改名 -> rspack 打包 -> 包装成 DSH 客户端模块
 pnpm build:mobile # 独立整页（Android / 鸿蒙共用）
 pnpm build:web    # 体验站（内存模式）
-pnpm test         # 66 条单测（会话分叉、请求归属、压缩层、熔断表）
+pnpm test         # 72 条单测（会话分叉、请求归属、压缩层、熔断表、附件请求体）
 
 pnpm run audit        # 模块 id、外部依赖、内联样式、隐私扫描
 pnpm run audit:load   # 产物可加载性（构建期常量是否都替换掉了）
