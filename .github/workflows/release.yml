@@ -221,7 +221,7 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy-retry.outputs.page_url || steps.deploy-final.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -264,5 +264,17 @@ jobs:
         with:
           path: website/app
 
+      # deploy-pages 偶尔在产物元数据尚未可见时就发起部署，报「找不到 github-pages 产物」。
+      # 那是同一次运行内的竞态，与代码无关，因此重试而不是换动作；不引入第三方重试 action。
       - id: deploy
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - id: deploy-retry
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - id: deploy-final
+        if: steps.deploy.outcome == 'failure' && steps.deploy-retry.outcome == 'failure'
         uses: actions/deploy-pages@v4
