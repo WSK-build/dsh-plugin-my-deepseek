@@ -15,7 +15,7 @@ export const accountShouldHandle = (headers: HeadersInit | undefined): boolean =
 
 export const dispatchAccountRequest = (
   url: string,
-  init: { method: string; headers: Record<string, string>; body?: string },
+  init: { method: string; headers: Record<string, string>; body?: string; bodyBase64?: string },
   signal?: AbortSignal
 ): Promise<Response | null> =>
   nativeFetch(
@@ -24,6 +24,7 @@ export const dispatchAccountRequest = (
       method: init.method,
       headers: init.headers,
       ...(init.body === undefined ? {} : { body: init.body }),
+      ...(init.bodyBase64 === undefined ? {} : { bodyBase64: init.bodyBase64 }),
     },
     signal
   )

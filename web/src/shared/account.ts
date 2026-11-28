@@ -60,8 +60,18 @@ export type AccountBridge = {
    * 由原生侧携带账号令牌发出请求（不受 CORS 限制）。
    * 返回可用的 Response：流式响应（SSE）以分块的 ReadableStream 到达，
    * 对话输出因此可以逐段渲染。
+   * 二进制请求体（附件上传）以 base64 交给原生侧还原，`body` 与之互斥。
    */
-  fetch: (input: { url: string; method: string; headers: Record<string, string>; body?: string }, signal?: AbortSignal) => Promise<Response>
+  fetch: (
+    input: {
+      url: string
+      method: string
+      headers: Record<string, string>
+      body?: string
+      bodyBase64?: string
+    },
+    signal?: AbortSignal
+  ) => Promise<Response>
 }
 
 declare global {
@@ -199,6 +209,7 @@ export const nativeFetch = (
     method: string
     headers: Record<string, string>
     body?: string
+    bodyBase64?: string
   },
   signal?: AbortSignal
 ): Promise<Response | null> => {

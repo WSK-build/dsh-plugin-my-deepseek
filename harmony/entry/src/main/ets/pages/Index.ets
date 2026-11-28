@@ -56,9 +56,9 @@ struct Index {
     getToken: (): string | null => this.account.getToken(),
     signOut: (): void => this.account.signOut(),
     reportRejectedToken: (): void => this.account.reportRejectedToken(),
-    /** 账号模式 API 请求（原生 fetch，带令牌头，无 CORS）。 */
-    fetch: (url: string, method: string, headers: string, body?: string): Promise<string> => {
-      return this.account.fetch(url, method, headers, body)
+    /** 账号模式 API 请求（原生 fetch，带令牌头，无 CORS）。bodyBase64 用于附件等二进制请求体。 */
+    fetch: (url: string, method: string, headers: string, body?: string, bodyBase64?: string): Promise<string> => {
+      return this.account.fetch(url, method, headers, body, bodyBase64)
     },
   }
 

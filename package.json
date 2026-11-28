@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-my-deepseek",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Unofficial DeepSeek chat app replica for DeepSeek Harness, with local conversation storage.",
   "keywords": [
     "dsh",
@@ -58,7 +58,7 @@
     "build": "node scripts/transform-css.mjs && node scripts/build.mjs && node scripts/wrap.mjs",
     "build:mobile": "node scripts/build-mobile.mjs",
     "build:web": "node scripts/build-mobile.mjs --out website/app --memory-only",
-    "test": "node --experimental-strip-types --test web/src/shared/fork.test.ts web/src/shared/account-routing.test.ts web/src/shared/compression-guard.test.ts && node --experimental-strip-types --test \"web/src/shared/context/**/*.test.ts\"",
+    "test": "node --experimental-strip-types --test web/src/shared/fork.test.ts web/src/shared/account-routing.test.ts web/src/shared/compression-guard.test.ts web/src/shared/multipart.test.ts && node --experimental-strip-types --test \"web/src/shared/context/**/*.test.ts\"",
     "prepack": "npm run build",
     "audit": "node scripts/audit-client.mjs dsh-plugin/dist/client.js dsh-plugin-my-deepseek && node scripts/privacy-scan.mjs .",
     "audit:load": "node scripts/load-check.mjs",

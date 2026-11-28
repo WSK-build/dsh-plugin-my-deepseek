@@ -4,6 +4,8 @@ import {
   dispatchAccountRequest,
   reportAccountTokenRejected,
 } from '../../../../web/src/shared/api-auth.js'
+import { buildMultipart } from '../../../../web/src/shared/multipart.js'
+import { resizeUploadImage } from '../../utils/resizeUploadImage.js'
 import { readMessageEvent } from './parseEvent.js'
 import { readServerSentEvents } from './sse.js'
 import type {
@@ -154,6 +156,9 @@ export const verifyApiKey = async (apiKey: string, signal?: AbortSignal): Promis
 /**
  * POST /anthropic/v1/files 上传附件（不设过期时间，会话里的历史附件一直可用）。
  * purpose 为 null 时不传该字段（图片）；purpose 必须排在 file 之前。
+ *
+ * 账号模式由原生壳代发：桥只接受字符串，文件字节先拼成 multipart 再转 base64，
+ * 因此不经过 fetch 对 FormData 的自动序列化。
  */
 export const uploadFile = async (
   apiKey: string,
@@ -161,12 +166,38 @@ export const uploadFile = async (
   purpose: FilePurpose | null,
   signal?: AbortSignal
 ): Promise<FileObject> => {
+  const url = `${ANTHROPIC_BASE_URL}/files`
+
+  if (apiKey === '' && accountShouldHandle(undefined)) {
+    const payload = purpose === null ? await resizeUploadImage(file, signal) : file
+    const body = buildMultipart(
+      { name: payload.name, type: payload.type, bytes: new Uint8Array(await payload.arrayBuffer()) },
+      purpose === null ? {} : { purpose }
+    )
+    const response = await dispatchAccountRequest(
+      url,
+      {
+        method: 'POST',
+        headers: { 'content-type': body.contentType, 'anthropic-beta': FILES_BETA },
+        bodyBase64: body.base64,
+      },
+      signal
+    )
+    if (response === null) {
+      throw new ApiError('network', { key: 'uploadNeedsApiKey' })
+    }
+    if (!response.ok) {
+      throw await readErrorResponse(response, 'http', response.statusText, true)
+    }
+    return (await response.json()) as FileObject
+  }
+
   const form = new FormData()
   if (purpose) {
     form.append('purpose', purpose)
   }
-  form.append('file', file)
-  const response = await request(`${ANTHROPIC_BASE_URL}/files`, {
+  form.append('file', purpose === null ? await resizeUploadImage(file, signal) : file)
+  const response = await request(url, {
     method: 'POST',
     headers: anthropicHeaders(apiKey, true),
     body: form,
@@ -177,7 +208,20 @@ export const uploadFile = async (
 
 /** DELETE /anthropic/v1/files/{file_id} */
 export const deleteFile = async (apiKey: string, fileId: string): Promise<void> => {
-  await request(`${ANTHROPIC_BASE_URL}/files/${encodeURIComponent(fileId)}`, {
+  const url = `${ANTHROPIC_BASE_URL}/files/${encodeURIComponent(fileId)}`
+
+  if (apiKey === '' && accountShouldHandle(undefined)) {
+    const response = await dispatchAccountRequest(url, {
+      method: 'DELETE',
+      headers: { 'anthropic-beta': FILES_BETA },
+    })
+    if (response !== null && !response.ok) {
+      throw await readErrorResponse(response, 'http', response.statusText, true)
+    }
+    return
+  }
+
+  await request(url, {
     method: 'DELETE',
     headers: anthropicHeaders(apiKey, true),
   })

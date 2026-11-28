@@ -216,6 +216,8 @@ public class DeepSeekAccountPlugin extends Plugin {
         String method = call.getString("method", "GET");
         JSObject headers = call.getObject("headers", new JSObject());
         String body = call.getString("body", null);
+        // 附件上传等二进制请求体：页面先拼好 multipart 再转 base64，这里还原成字节。
+        String bodyBase64 = call.getString("bodyBase64", null);
         if (url.isEmpty()) {
             call.reject("fetch: missing url");
             return;
@@ -231,7 +233,14 @@ public class DeepSeekAccountPlugin extends Plugin {
                     builder.header(name, headers.getString(name));
                 }
                 RequestBody requestBody = null;
-                if (body != null) {
+                if (bodyBase64 != null) {
+                    String contentType = headers.has("content-type")
+                            ? headers.getString("content-type")
+                            : "application/octet-stream";
+                    requestBody = RequestBody.create(
+                            Base64.decode(bodyBase64, Base64.DEFAULT),
+                            MediaType.parse(contentType));
+                } else if (body != null) {
                     String contentType = headers.has("content-type") ? headers.getString("content-type") : "application/json";
                     requestBody = RequestBody.create(body, MediaType.parse(contentType));
                 }
