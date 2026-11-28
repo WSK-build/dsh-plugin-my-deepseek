@@ -164,6 +164,17 @@ export const en = {
   historyDeleting: 'Deleting...',
   historyDeleted: 'Successfully deleted.',
   historyDeleteFailed: 'Failed to delete chats. Please try again.',
+  importFromLink: 'Import from a link',
+  importFromLinkDescription:
+    'Paste the download address from the DeepSeek data export email; the app downloads and imports it directly.',
+  importFromLinkPlaceholder: 'https://…/deepseek_data-….zip?Expires=…',
+  importFromLinkAction: 'Import',
+  importFromLinkBusy: 'Downloading',
+  importLinkBadUrl: 'That does not look like a link',
+  importLinkNeedsHttps: 'The link must start with https',
+  importLinkNotOfficial: 'Only official DeepSeek export links are supported',
+  importLinkUnsupported: 'This shell cannot import from a link; use the file upload instead',
+  importLinkFailed: 'Download failed; the link may have expired',
   upload: 'Upload',
   uploadUnsupportedFormat:
     'The selected files include unsupported formats. Please convert them and try again. Supported: PDF, DOC, XLSX, PPT, images, text, code, and more.',

@@ -59,6 +59,7 @@ public class DeepSeekAccountPlugin extends Plugin {
 
     private OkHttpClient http;
     private OkHttpClient apiHttp;
+    private OkHttpClient downloadHttp;
     private SharedPreferences securePrefs;
     /** 账号令牌只在解密后保留在内存中。 */
     private String accountToken;
@@ -133,6 +134,110 @@ public class DeepSeekAccountPlugin extends Plugin {
         result.put("pendingAgeMs", System.currentTimeMillis() - securePrefs.getLong("pending_started", 0L));
         result.put("lastExchangeError", securePrefs.getString("last_exchange_error", "-"));
         call.resolve(result);
+    }
+
+    /**
+     * 把导出链接的文件下载到应用缓存目录，返回绝对路径。
+     *
+     * 官方导出的下载地址是华为云 OBS 的预签名直链：不需要登录，但不带跨域头，
+     * 页面里的 fetch 会被拦。因此由原生下载，页面再按本地文件地址读取。
+     * 请求不携带账号令牌——那是发给 api.deepseek.com 的凭据，不能交给存储服务。
+     */
+    @PluginMethod
+    public void downloadToCache(PluginCall call) {
+        String url = call.getString("url", "");
+        if (url.isEmpty()) {
+            call.reject("downloadToCache: missing url");
+            return;
+        }
+        if (!ExportLinks.isAllowed(url)) {
+            call.reject("downloadToCache: url not allowed");
+            return;
+        }
+        CompletableFuture.runAsync(() -> {
+            java.io.File target = null;
+            try {
+                okhttp3.Request request = new okhttp3.Request.Builder().url(url).get().build();
+                try (okhttp3.Response response = downloadClient().newCall(request).execute()) {
+                    if (!response.isSuccessful()) {
+                        call.reject("downloadToCache: HTTP " + response.code());
+                        return;
+                    }
+                    okhttp3.ResponseBody body = response.body();
+                    if (body == null) {
+                        call.reject("downloadToCache: empty body");
+                        return;
+                    }
+                    if (body.contentLength() > ExportLinks.MAX_BYTES) {
+                        call.reject("downloadToCache: archive too large");
+                        return;
+                    }
+                    java.io.File dir = new java.io.File(getContext().getCacheDir(), "imports");
+                    if (!dir.exists() && !dir.mkdirs()) {
+                        call.reject("downloadToCache: cannot create cache directory");
+                        return;
+                    }
+                    target = new java.io.File(dir, ExportLinks.filename(url, response));
+                    long total = 0;
+                    try (InputStream in = body.byteStream();
+                         OutputStream out = new java.io.FileOutputStream(target)) {
+                        byte[] buffer = new byte[64 * 1024];
+                        int read;
+                        while ((read = in.read(buffer)) != -1) {
+                            total += read;
+                            if (total > ExportLinks.MAX_BYTES) {
+                                throw new IOException("archive too large");
+                            }
+                            out.write(buffer, 0, read);
+                        }
+                    }
+                    JSObject result = new JSObject();
+                    result.put("path", target.getAbsolutePath());
+                    result.put("size", target.length());
+                    result.put("filename", target.getName());
+                    call.resolve(result);
+                }
+            } catch (Exception error) {
+                if (target != null && target.exists()) {
+                    // 半截文件留在缓存里没有意义，失败即删。
+                    //noinspection ResultOfMethodCallIgnored
+                    target.delete();
+                }
+                call.reject("downloadToCache failed: " + error.getMessage(), error);
+            }
+        });
+    }
+
+    /** 删除下载到缓存的导出文件；只允许删除 imports 缓存目录内的路径。 */
+    @PluginMethod
+    public void deleteCachedFile(PluginCall call) {
+        String path = call.getString("path", "");
+        if (!path.isEmpty()) {
+            try {
+                java.io.File root = new java.io.File(getContext().getCacheDir(), "imports");
+                java.io.File target = new java.io.File(path);
+                if (target.getCanonicalPath().startsWith(root.getCanonicalPath() + java.io.File.separator)) {
+                    //noinspection ResultOfMethodCallIgnored
+                    target.delete();
+                }
+            } catch (IOException ignored) {
+                // 缓存清理失败不影响导入结果。
+            }
+        }
+        call.resolve();
+    }
+
+    /** 下载导出文件用的客户端：不带令牌，跟随跳转，读超时留足。 */
+    private OkHttpClient downloadClient() {
+        if (downloadHttp == null) {
+            downloadHttp = new OkHttpClient.Builder()
+                    .connectTimeout(30, TimeUnit.SECONDS)
+                    .readTimeout(120, TimeUnit.SECONDS)
+                    .writeTimeout(60, TimeUnit.SECONDS)
+                    .followRedirects(true)
+                    .build();
+        }
+        return downloadHttp;
     }
 
     /**

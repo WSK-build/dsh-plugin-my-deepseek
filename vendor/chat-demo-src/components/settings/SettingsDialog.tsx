@@ -36,6 +36,8 @@ import { Select } from '../base/Select.js'
 import { showToast } from '../base/toastState.js'
 import { ApiKeyConfirm, ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
 import { AccountField } from '../../../../web/src/components/AccountField.js'
+import { ImportFromLink } from '../../../../web/src/components/ImportFromLink.js'
+import { canImportFromLink } from '../../../../web/src/shared/import-download.js'
 import { VersionRow } from '../../../../web/src/components/VersionRow.js'
 import { saveFile, SaveUnsupportedError } from '../../../../web/src/shared/save-file.js'
 import { closeSettings, useSettingsDialog, type SettingsSection } from './settingsDialogState.js'
@@ -121,6 +123,8 @@ const SettingsContent = ({
               {__CHAT_MEMORY_ONLY__ ? null : (
                 <ImportHistory historyImport={historyImport} disabled={historyBusy} />
               )}
+              {/* 链接导入要让原生侧下载，没有原生桥的形态不显示入口。 */}
+              {__CHAT_MEMORY_ONLY__ || !canImportFromLink() ? null : <ImportFromLink />}
               <ExportHistory disabled={historyBusy} />
               <SettingCell
                 label={t('deleteAllSessions')}

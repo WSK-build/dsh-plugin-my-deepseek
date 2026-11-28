@@ -208,6 +208,9 @@ Settings → Data management:
 
 - **Import history** accepts the ZIP archive exported by the official DeepSeek app. Importing
   replaces the existing conversations.
+- **Import from a link** (Android and HarmonyOS only): paste the download address from the export
+  email and the app fetches and imports it, without saving the file in a browser first; the cached
+  archive is deleted as soon as it has been read.
 - **Export** produces the same format, with the original image attachments when they are available
   locally.
   - DSH plugin panel and web demo: a normal browser download;

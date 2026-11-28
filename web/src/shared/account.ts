@@ -57,6 +57,11 @@ export type AccountBridge = {
    */
   saveFile?: (payload: { filename: string; base64: string; mimeType: string }) => Promise<void>
   /**
+   * 由原生侧下载一个导出链接到应用缓存，返回文件的绝对路径。
+   * 请求不带账号令牌：导出存储与 API 不是同一个凭据域。
+   */
+  downloadToCache?: (input: { url: string }) => Promise<{ path: string; size: number; filename: string }>
+  /**
    * 由原生侧携带账号令牌发出请求（不受 CORS 限制）。
    * 返回可用的 Response：流式响应（SSE）以分块的 ReadableStream 到达，
    * 对话输出因此可以逐段渲染。
