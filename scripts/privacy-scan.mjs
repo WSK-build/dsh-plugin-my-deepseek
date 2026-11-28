@@ -47,6 +47,11 @@ const patterns = [
   ['bearer token', /Bearer\s+[A-Za-z0-9._-]{20,}/],
   ['email address', /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i],
   ['private key block', /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
+  // 对象存储的预签名地址：真的凭据一旦进了代码就等于公开，占位值必须写明是从哪里来的。
+  ['signed url: access key id', /AccessKeyId=(?!EXAMPLE|PLACEHOLDER|FAKE|DUMMY|XXXX)[A-Za-z0-9]{12,}/],
+  ['signed url: signature', /Signature=(?!EXAMPLE|PLACEHOLDER|FAKE|DUMMY|XXXX)[A-Za-z0-9%+/=_-]{16,}/],
+  // 过期时间只在测试之外算问题：测试里的固定时间戳本身不含信息。
+  ['signed url: expiry', /Expires=1[0-9]{9}/, { skipTests: true }],
   ...denyTerms.map((term) => ['deny list', new RegExp(escape(term), 'i')]),
 ]
 
@@ -73,7 +78,8 @@ for (const file of files) {
     continue
   }
   const lines = text.split('\n')
-  for (const [label, pattern] of patterns) {
+  for (const [label, pattern, options] of patterns) {
+    if (options?.skipTests && /\.test\.tsx?$/.test(file)) continue
     for (let index = 0; index < lines.length; index += 1) {
       const match = pattern.exec(lines[index])
       if (!match) continue

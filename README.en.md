@@ -208,6 +208,9 @@ Settings → Data management:
 
 - **Import history** accepts the ZIP archive exported by the official DeepSeek app. Importing
   replaces the existing conversations.
+- **Import from a link** (Android and HarmonyOS only): paste the download address from the export
+  email and the app fetches and imports it, without saving the file in a browser first; the cached
+  archive is deleted as soon as it has been read.
 - **Export** produces the same format, with the original image attachments when they are available
   locally.
   - DSH plugin panel and web demo: a normal browser download;
@@ -243,7 +246,7 @@ pnpm build:mobile # standalone page (shared by Android and HarmonyOS)
 pnpm build:web    # web demo (memory-only)
 pnpm test         # 72 unit tests (forking, request routing, compaction, circuit breaker, multipart upload)
 
-pnpm run audit        # module id, externals, embedded CSS, privacy scan
+pnpm run audit        # module id, externals, embedded CSS, privacy and credential scan
 pnpm run audit:load   # bundles really load (all build-time constants replaced)
 pnpm run audit:i18n   # locale keys line up across languages
 pnpm run audit:compat # syntax target plus above-floor API scan

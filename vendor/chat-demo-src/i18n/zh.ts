@@ -135,6 +135,17 @@ export const zh = {
   historyDeleting: '删除中...',
   historyDeleted: '删除成功',
   historyDeleteFailed: '删除失败，请重试',
+  importFromLink: '从链接导入',
+  importFromLinkDescription:
+    '粘贴 DeepSeek 数据导出邮件里的下载地址，应用会直接下载并导入，无需先在浏览器里保存。',
+  importFromLinkPlaceholder: 'https://…/deepseek_data-….zip?Expires=…',
+  importFromLinkAction: '导入',
+  importFromLinkBusy: '下载中',
+  importLinkBadUrl: '链接格式不正确',
+  importLinkNeedsHttps: '链接必须以 https 开头',
+  importLinkNotOfficial: '只支持 DeepSeek 官方的导出地址',
+  importLinkUnsupported: '当前形态不支持从链接导入，请改用上传文件',
+  importLinkFailed: '下载失败，链接可能已过期',
   upload: '上传',
   uploadUnsupportedFormat:
     '上传的文件包含暂未支持的文件格式，请转换文件格式后重试。支持 PDF、DOC、XLSX、PPT、图片、文本、代码等。',

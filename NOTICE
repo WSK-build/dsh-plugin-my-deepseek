@@ -67,9 +67,10 @@ upgrades tractable:
     build.
 
   components/settings/SettingsDialog.tsx
-    renders the account sign-in row, the compaction selector and the version
-    row at the bottom of the general section; the history export hands the
-    archive to the shell, because a WebView does not act on blob: download links.
+    renders the account sign-in row, the compaction selector, the import-from-link
+    row and the version row at the bottom of the general section; the history
+    export hands the archive to the shell, because a WebView does not act on
+    blob: download links.
 
   components/settings/Settings.module.css
     one `.descriptionLink` class so an inline link inside a row description keeps
@@ -96,6 +97,18 @@ upgrades tractable:
 
   i18n/{zh,en}.ts
     strings for the additions above.
+
+Native shell additions that the demo relies on (Android):
+
+  DeepSeekAccountPlugin.downloadToCache
+    downloads an official export link into the app cache and returns its path.
+    The request carries no account token: the export bucket is a different
+    credential domain. Only https URLs under DeepSeek storage are accepted
+    (ExportLinks.java mirrors web/src/shared/import-url.ts).
+
+  DeepSeekAccountPlugin.deleteCachedFile
+    removes the downloaded archive once the page has read it into memory;
+    only paths inside the cache imports directory are accepted.
 
   env.d.ts
     the memory-only build constant.
