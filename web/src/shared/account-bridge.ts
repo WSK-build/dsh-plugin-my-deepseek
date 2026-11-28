@@ -23,6 +23,7 @@ interface CapacitorFetchStreamPlugin {
   fetchStream(options: { url: string; method: string; headers: Record<string, string>; body?: string; callId: string }): Promise<void>
   cancelStream(options: { callId: string }): Promise<void>
   saveFile(options: { filename: string; base64: string; mimeType: string }): Promise<{ filename: string }>
+  downloadToCache(options: { url: string }): Promise<{ path: string; size: number; filename: string }>
   addListener(eventName: string, listener: (data: unknown) => void): Promise<{ remove: () => void }>
 }
 
@@ -131,6 +132,7 @@ const capacitorBridge = (): AccountBridge | undefined => {
     signOut: async () => void (await plugin.signOut()),
     reportRejectedToken: async () => void (await plugin.reportRejectedToken()),
     saveFile: async (payload) => void (await plugin.saveFile(payload)),
+    downloadToCache: async (input) => plugin.downloadToCache(input),
     fetch: async (input, signal) => {
       // SSE 等流式请求走 fetchStream，输出可以逐段渲染；
       // 其余请求走一次性的 fetch。

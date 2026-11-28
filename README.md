@@ -189,6 +189,8 @@ GitHub Pages 上的「用完即走」版本：**不保存任何数据**。
 设置 → 数据管理：
 
 - **导入历史**：接受官方 DeepSeek App 导出的 ZIP，导入会覆盖现有对话；
+- **从链接导入**（仅 Android / 鸿蒙）：把导出邮件里的下载地址直接粘进去，应用自己下载并导入，
+  不用先在浏览器里保存再选文件；下载的归档读入后立即从缓存删除；
 - **导出**：生成同格式归档，本地有原件的图片会一起带上。
   - DSH 插件面板与网页体验版：走浏览器下载；
   - Android：写入系统下载目录，完成后提示具体文件名；
@@ -215,7 +217,7 @@ pnpm build:mobile # 独立整页（Android / 鸿蒙共用）
 pnpm build:web    # 体验站（内存模式）
 pnpm test         # 72 条单测（会话分叉、请求归属、压缩层、熔断表、附件请求体）
 
-pnpm run audit        # 模块 id、外部依赖、内联样式、隐私扫描
+pnpm run audit        # 模块 id、外部依赖、内联样式、隐私与凭据扫描
 pnpm run audit:load   # 产物可加载性（构建期常量是否都替换掉了）
 pnpm run audit:i18n   # 中英文案键对齐
 pnpm run audit:compat # 语法目标 + 门槛 API 扫描
